@@ -417,3 +417,37 @@ mark.hl-pink{background:rgba(244,114,182,.38)}
 .rb-new{font-size:11px;padding:1px 6px;border-radius:9px;background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent)}
 @media (max-width:900px){.route-bar{left:8px;right:8px}.rb-name,.rb-k{display:none}}
 body.focus-mode .route-stat,body.focus-mode .rb-k{display:none}
+/* habits: четыре привычки — тренировка, ИИ, английский, чтение; цвет у каждой свой */
+#calendar{--gym:#f0883e;--ai:#a78bfa;--en:#38bdf8;--read:#facc15}
+.cal-today{padding:10px 12px 12px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,.025),transparent)}
+.cal-habits-head{display:flex;justify-content:space-between;align-items:center;margin:12px 0 6px;font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+.cal-habits-count{padding:1px 7px;border-radius:9px;background:var(--table);letter-spacing:0;text-transform:none}
+.cal-habits-count.all{background:rgba(34,197,94,.18);color:#22c55e}
+.cal-tracks{grid-template-columns:1fr 1fr;gap:6px;margin-top:0}
+.cal-track{--c:var(--accent);position:relative;display:flex;align-items:center;gap:8px;min-width:0;padding:7px 9px;border-radius:9px;transition:background .15s,border-color .15s}
+.cal-track.gym{--c:var(--gym)}.cal-track.ai{--c:var(--ai)}.cal-track.en{--c:var(--en)}.cal-track.read{--c:var(--read)}
+.cal-track:not(:disabled):hover{border-color:var(--c)}
+.cal-track.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
+.ct-icon{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--table);font-size:15px;line-height:1}
+.cal-track.on .ct-icon{background:color-mix(in srgb,var(--c) 28%,transparent)}
+.ct-body{display:flex;flex-direction:column;min-width:0;flex:1}
+.ct-label{overflow:hidden;font-size:12.5px;font-weight:600;white-space:nowrap;text-overflow:ellipsis}
+.ct-meta{overflow:hidden;font-size:11px;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
+.cal-track.on .ct-meta{color:color-mix(in srgb,var(--c) 70%,var(--text))}
+.ct-check{flex:none;display:grid;place-items:center;width:18px;height:18px;border:1.5px solid var(--line);border-radius:50%;font-size:10px;font-weight:700;color:transparent;transition:all .15s}
+.cal-track.on .ct-check{border-color:var(--c);background:var(--c);color:#111}
+.cal-track.gym.on,.cal-track.ai.on{background:color-mix(in srgb,var(--c) 16%,transparent);border-color:var(--c)}
+/* полоски привычек в клетке дня: у каждой своя четверть, чтобы место не прыгало */
+.cal-marks i{width:25%;height:3px}
+.cal-marks i.gym{left:0;right:auto;background:var(--gym)}
+.cal-marks i.ai{left:25%;right:auto;background:var(--ai)}
+.cal-marks i.en{left:50%;background:var(--en)}
+.cal-marks i.read{left:75%;background:var(--read)}
+.cal-legend i.mark.gym{box-shadow:inset 0 -3px 0 var(--gym)}
+.cal-legend i.mark.ai{box-shadow:inset 0 -3px 0 var(--ai)}
+.cal-legend i.mark.en{box-shadow:inset 0 -3px 0 var(--en)}
+.cal-legend i.mark.read{box-shadow:inset 0 -3px 0 var(--read)}
+.cal-legend>span{flex-wrap:wrap}
+.cal-legend .perfect-mark{margin-left:4px;font-size:10px}
+.cal-day.perfect::after{content:"⭐";position:absolute;top:2px;right:3px;font-size:9px;line-height:1}
+@media (max-width:420px){.cal-tracks{grid-template-columns:1fr}}

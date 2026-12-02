@@ -55,9 +55,15 @@ public enum ActivityKind
 
     /// <summary>🤖 занимался ИИ.</summary>
     Ai,
+
+    /// <summary>🇬🇧 занимался английским.</summary>
+    English,
+
+    /// <summary>📖 читал книгу 30 минут.</summary>
+    Reading,
 }
 
-/// <summary>В этот день была тренировка или занятие ИИ.</summary>
+/// <summary>В этот день была отметка трека: тренировка, ИИ, английский или чтение.</summary>
 public sealed class ActivityDay : Entity, IUserOwned
 {
     public ActivityKind Kind { get; private set; }

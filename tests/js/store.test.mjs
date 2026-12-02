@@ -102,15 +102,19 @@ test('settings, activities and reviews update the snapshot and the queue', () =>
   store.saveSettings({ calendarOpen: true });
   store.activityDays('ai').add('2026-11-04');
   store.setActivity('ai', '2026-11-04', true);
+  store.activityDays('reading').add('2026-11-04');
+  store.setActivity('reading', '2026-11-04', true);
   store.review['2026-11-03'] = [];
   store.setReviewed('2026-11-03', '7.1', false);
 
   assert.deepEqual(sync.queue, [
     ['PUT', '/api/settings', { ...sync.state.study.settings }],
     ['PUT', '/api/study/activities/ai/2026-11-04', undefined],
+    ['PUT', '/api/study/activities/reading/2026-11-04', undefined],
     ['DELETE', '/api/study/reviews/2026-11-03/7.1', undefined],
   ]);
   assert.equal(sync.state.study.settings.calendarOpen, true);
   assert.ok(sync.state.study.activities.some(a => a.kind === 'ai' && a.day === '2026-11-04'));
+  assert.ok(sync.state.study.activities.some(a => a.kind === 'reading' && a.day === '2026-11-04'));
   assert.deepEqual(sync.state.study.reviews, []);
 });

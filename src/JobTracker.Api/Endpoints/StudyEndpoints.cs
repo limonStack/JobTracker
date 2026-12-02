@@ -41,7 +41,7 @@ internal static class StudyEndpoints
 
     private static async Task<IResult> SetActivity(string kind, DateOnly day, bool done, StudyService service, CancellationToken ct)
     {
-        // в адресе — «workout» / «ai», регистр не важен; числа («0») не принимаем
+        // в адресе — «workout» / «ai» / «english» / «reading», регистр не важен; числа («0») не принимаем
         if (!Enum.TryParse<ActivityKind>(kind, ignoreCase: true, out var parsed) || !Enum.IsDefined(parsed) || char.IsDigit(kind[0]))
             return Results.NotFound();
 

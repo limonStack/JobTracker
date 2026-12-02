@@ -215,7 +215,14 @@ export function startKnowledge(store) {
     return map;
   }
 
-  // ---------- Тренировки и ИИ: отметка «было/не было» по дням (хранятся отдельно от учёбы) ----------
+  // ---------- Привычки: отметка «было/не было» по дням (хранятся отдельно от учёбы) ----------
+  // порядок задаёт и место полоски в клетке дня (слева направо)
+  const TRACKS = [
+    { name: 'gym', kind: 'workout', icon: '💪', label: 'Тренировка', short: 'тренировка' },
+    { name: 'ai', kind: 'ai', icon: '🤖', label: 'ИИ', short: 'ИИ' },
+    { name: 'en', kind: 'english', icon: '🗣️', label: 'Английский', short: 'английский' },
+    { name: 'read', kind: 'reading', icon: '📖', label: 'Чтение · 30 мин', short: 'чтение' },
+  ];
   function track(kind) {
     const days = store.activityDays(kind);
     return {
@@ -227,8 +234,17 @@ export function startKnowledge(store) {
       },
     };
   }
-  const tracks = { gym: track('workout'), ai: track('ai') };
+  const tracks = Object.fromEntries(TRACKS.map(t => [t.name, track(t.kind)]));
   const addDays = (date, n) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + n);
+  const keyDate = key => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d); };
+  // серия: сколько дней подряд отмечено до дня key; сегодня ещё не отмечено — серия не прервана, считаем со вчера
+  function streak(t, key) {
+    let date = keyDate(key);
+    if (!t.has(key) && key === dayKey()) date = addDays(date, -1);
+    let n = 0;
+    while (t.has(dayKey(date))) { n++; date = addDays(date, -1); }
+    return n;
+  }
   const mondayOf = date => addDays(date, -((date.getDay() + 6) % 7));
   // ---------- Повторение: на следующий день отмечаем, что вчерашние темы повторены (только для списка, без статистики) ----------
   let review = store.review;                          // день → темы, отмеченные повторёнными
@@ -261,25 +277,29 @@ export function startKnowledge(store) {
   function renderCalendar() {
     if (!calendar) return;
     const days = perDay();
-    const { gym, ai } = tracks;
     const y = calMonth.getFullYear(), m = calMonth.getMonth();
     const daysInMonth = new Date(y, m + 1, 0).getDate();
     const today = dayKey();
     // шкала от цели: меньше половины, почти, цель выполнена (ярко), перевыполнена в полтора раза
     const level = n => n === 0 ? 0 : n < GOAL / 2 ? 1 : n < GOAL ? 2 : n < GOAL * 1.5 ? 3 : 4;
 
-    // строки — недели с понедельника; цвет — темы, дужка внизу: левая половина — тренировка, правая — ИИ
+    // строки — недели с понедельника; цвет — темы, полоски внизу — привычки (у каждой своя четверть)
     let cells = '';
+    const monthCount = Object.fromEntries(TRACKS.map(t => [t.name, 0]));
     for (let wk = mondayOf(new Date(y, m, 1)); wk <= new Date(y, m, daysInMonth); wk = addDays(wk, 7)) {
       for (let i = 0; i < 7; i++) {
         const date = addDays(wk, i);
         if (date.getMonth() !== m) { cells += '<span class="cal-day empty"></span>'; continue; }
         const key = dayKey(date), d = date.getDate();
-        const n = (days.get(key) || []).length, g = gym.has(key), a = ai.has(key);
-        cells += `<button type="button" class="cal-day l${level(n)}${key === today ? ' today' : ''}${key === calDay ? ' selected' : ''}${key > today ? ' future' : ''}" data-day="${key}"`
-          + ` title="${d} ${MONTHS_GEN[m]}: ${n} ${plural(n, 'тема', 'темы', 'тем')} из ${GOAL}${n >= GOAL ? ' ✓' : ''}${g ? ' · тренировка' : ''}${a ? ' · ИИ' : ''}">`
+        const n = (days.get(key) || []).length;
+        const on = TRACKS.filter(t => tracks[t.name].has(key));
+        for (const t of on) monthCount[t.name]++;
+        // идеальный день: цель по теории и все привычки
+        const perfect = n >= GOAL && on.length === TRACKS.length;
+        cells += `<button type="button" class="cal-day l${level(n)}${key === today ? ' today' : ''}${key === calDay ? ' selected' : ''}${key > today ? ' future' : ''}${perfect ? ' perfect' : ''}" data-day="${key}"`
+          + ` title="${d} ${MONTHS_GEN[m]}: ${n} ${plural(n, 'тема', 'темы', 'тем')} из ${GOAL}${n >= GOAL ? ' ✓' : ''}${on.map(t => ' · ' + t.short).join('')}${perfect ? ' · идеальный день ⭐' : ''}">`
           + `<span class="cal-num">${d}</span>${n ? `<span class="cal-count">${n}</span>` : ''}`
-          + (g || a ? `<span class="cal-marks">${g ? '<i class="gym"></i>' : ''}${a ? '<i class="ai"></i>' : ''}</span>` : '') + `</button>`;
+          + (on.length ? `<span class="cal-marks">${on.map(t => `<i class="${t.name}"></i>`).join('')}</span>` : '') + `</button>`;
       }
     }
 
@@ -289,11 +309,15 @@ export function startKnowledge(store) {
     const targetLabel = target === today ? 'Сегодня' : `${td} ${MONTHS_GEN[tm - 1]}${ty !== y ? ' ' + ty : ''}`;
     const targetN = (days.get(target) || []).length;
     const future = target > today;
-    const trackBtn = (name, icon, label) => {
-      const on = tracks[name].has(target);
-      return `<button type="button" class="cal-track ${name}${on ? ' on' : ''}" data-track="${name}"${future ? ' disabled' : ''}`
-        + ` title="${future ? 'Будущий день — отметить нельзя' : on ? 'Снять отметку' : 'Отметить'}">${icon} ${label}${on ? ' ✓' : ''}</button>`;
+    const trackBtn = t => {
+      const on = tracks[t.name].has(target), sn = future ? 0 : streak(tracks[t.name], target), mc = monthCount[t.name];
+      const meta = [sn > 1 ? `🔥 ${sn} ${plural(sn, 'день', 'дня', 'дней')}` : '', mc ? `${mc} за месяц` : ''].filter(Boolean).join(' · ');
+      return `<button type="button" class="cal-track ${t.name}${on ? ' on' : ''}" data-track="${t.name}" aria-pressed="${on}"${future ? ' disabled' : ''}`
+        + ` title="${future ? 'Будущий день — отметить нельзя' : on ? 'Снять отметку' : 'Отметить'}">`
+        + `<span class="ct-icon">${t.icon}</span><span class="ct-body"><span class="ct-label">${t.label}</span>`
+        + `<span class="ct-meta">${meta || (future ? '' : 'не отмечено')}</span></span><span class="ct-check">✓</span></button>`;
     };
+    const habitsDone = TRACKS.filter(t => tracks[t.name].has(target)).length;
     // список тем: выбранный день, а если ничего не выбрано — последний день учёбы до сегодня, чтобы повторить его перед новым
     const listDay = calDay || [...days.keys()].filter(k => k < today).sort().pop();
     const dayList = listDay && (days.get(listDay) || []).slice().sort((a, b) => a.key - b.key);
@@ -333,12 +357,13 @@ export function startKnowledge(store) {
         `<div class="cal-goal${targetN >= GOAL ? ' met' : ''}"><div class="cal-goal-text">📚 Теория <b>${targetN}</b> / ${GOAL}` +
           (targetN >= GOAL ? ' · цель выполнена ✓' : future ? '' : ` · ещё ${GOAL - targetN}`) +
           `</div><div class="cal-goal-bar"><i style="width:${Math.min(100, targetN * 100 / GOAL)}%"></i></div></div>` +
-        `<div class="cal-tracks">${trackBtn('gym', '💪', 'Тренировка')}${trackBtn('ai', '🤖', 'ИИ')}</div>` +
+        `<div class="cal-habits-head"><span>Привычки</span><span class="cal-habits-count${habitsDone === TRACKS.length ? ' all' : ''}">${habitsDone} / ${TRACKS.length}${habitsDone === TRACKS.length ? ' ✓' : ''}</span></div>` +
+        `<div class="cal-tracks">${TRACKS.map(trackBtn).join('')}</div>` +
       `</div>` +
       `<div class="cal-week">${['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map(w => `<span>${w}</span>`).join('')}</div>` +
       `<div class="cal-grid">${cells}</div>` +
       `<div class="cal-legend"><span>темы: <i class="l1"></i>1–${GOAL / 2 - 1} <i class="l2"></i>${GOAL / 2}–${GOAL - 1} <i class="l3"></i>${GOAL}+ ✓ <i class="l4"></i>${GOAL * 1.5}+</span>` +
-      `<span><i class="mark gym"></i>тренировка <i class="mark ai"></i>ИИ</span></div>` +
+      `<span>${TRACKS.map(t => `<i class="mark ${t.name}"></i>${t.short}`).join(' ')} <span class="perfect-mark">⭐</span>всё за день</span></div>` +
       reviewHtml +
       listHtml;
   }

@@ -82,6 +82,17 @@ public sealed class StudyApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Activities_EnglishAndReading_Stored()
+    {
+        var day = Day((await StateAsync()).Today);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.PutAsync($"/api/study/activities/english/{day}", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.PutAsync($"/api/study/activities/reading/{day}", null)).StatusCode);
+
+        Assert.Equal([ActivityKind.English, ActivityKind.Reading], (await StateAsync()).Activities.Select(a => a.Kind).Order());
+    }
+
+    [Fact]
     public async Task Activity_UnknownKind_Returns404()
     {
         var day = Day((await StateAsync()).Today);

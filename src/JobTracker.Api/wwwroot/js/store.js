@@ -14,6 +14,7 @@ const hlFrom = h => ({ id: h.id, sec: h.section, text: h.text, prefix: h.prefix,
 const hlBody = h => ({ section: h.sec, text: h.text, prefix: h.prefix, suffix: h.suffix, start: h.start, color: h.color });
 const hlKey = h => JSON.stringify(hlBody(h));
 const enc = encodeURIComponent;
+const ACTIVITY_NAMES = { workout: 'тренировка', ai: 'ИИ', english: 'английский', reading: 'чтение' };
 
 export function loadStore(sync) {
   const snap = sync.state;
@@ -29,7 +30,7 @@ export function loadStore(sync) {
   let savedMarks = new Map(study.marks.map(m => [m.code, m.day || null]));
 
   // ---- треки и повторение ----
-  const activities = { workout: new Set(), ai: new Set() };
+  const activities = { workout: new Set(), ai: new Set(), english: new Set(), reading: new Set() };
   for (const a of study.activities) activities[a.kind]?.add(a.day);
   const review = {};
   for (const r of study.reviews) (review[r.day] ||= []).push(r.code);
@@ -65,7 +66,7 @@ export function loadStore(sync) {
 
     setActivity(kind, day, on) {
       saveActivities();
-      sync.enqueue(on ? 'PUT' : 'DELETE', `/api/study/activities/${kind}/${day}`, undefined, `${kind === 'ai' ? 'ИИ' : 'тренировка'} ${day}`);
+      sync.enqueue(on ? 'PUT' : 'DELETE', `/api/study/activities/${kind}/${day}`, undefined, `${ACTIVITY_NAMES[kind] ?? kind} ${day}`);
     },
 
     setReviewed(day, code, on) {
