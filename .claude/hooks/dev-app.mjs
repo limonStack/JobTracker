@@ -10,6 +10,7 @@
 // Правки только в wwwroot перезапуска не требуют: статика отдаётся с no-cache, достаточно обновить страницу.
 // Чужие процессы не трогаем: только JobTracker.Api из src/JobTracker.Api/bin/Debug этого репозитория,
 // по имени процесса не останавливаем. Любая ошибка — выход с кодом 0: хук не мешает работе.
+// Пауза: пока есть файл .claude/dev-app.paused (вне git), after-turn приложение не перезапускает.
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -22,6 +23,7 @@ const debugBin = join(apiProject, 'bin', 'Debug');
 const appUrl = 'http://localhost:5196';
 const stateDir = join(tmpdir(), 'jobtracker-hooks');
 const watched = [join(root, 'src'), join(root, 'content')];
+const pauseFlag = join(root, '.claude', 'dev-app.paused');
 const ignoredDirs = new Set(['bin', 'obj', 'node_modules', 'wwwroot', '.vs']);
 
 /** Пишет ли команда в bin/Debug (или занимает порт приложения): dotnet build/test/ef/run/watch без Release. */
@@ -120,6 +122,7 @@ async function afterTurn(input) {
   rmSync(state, { force: true });
   rmSync(turn, { force: true });
 
+  if (existsSync(pauseFlag)) return;
   const changedAt = started ? newestChange(watched) : 0;
   if (!shouldRestart({ changedAt, turnStart: started, stoppedByUs })) return;
 

@@ -498,3 +498,6 @@ $RECYCLE.BIN/
 *.db
 *.db-shm
 *.db-wal
+
+# пауза перезапуска приложения хуком dev-app.mjs
+.claude/dev-app.paused
