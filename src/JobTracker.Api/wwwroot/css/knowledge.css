@@ -186,6 +186,38 @@ a.job-company:hover{color:var(--accent);text-decoration:underline}
 .idea-title a,.idea-text a{color:var(--accent)}
 .idea-text{margin:0 6px 6px;color:var(--muted);font-size:12.5px;white-space:pre-wrap}
 .idea-detail{display:grid;gap:8px;padding:4px 6px 14px}
+.idea-actions{display:flex;flex-wrap:wrap;gap:6px}
+/* plan: план обучения по очереди (панель — те же стили, что у .jobs, строки — как у заметок) */
+.plan-count{color:var(--muted);font-size:12.5px}
+.plan-bar{height:4px;margin:-2px 0 12px;border-radius:2px;background:var(--line);overflow:hidden}
+.plan-bar span{display:block;height:100%;background:#3fb950}
+.plan-now{margin-bottom:12px;padding:12px 14px;border:1px solid var(--accent);border-radius:9px;background:var(--table)}
+.plan-now-label{color:var(--accent);font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.plan-now-title{margin:4px 0 2px;font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.plan-now-note{color:var(--muted);font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.plan-now a{color:var(--accent)}
+.plan-now-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
+.plan-next{min-width:0;overflow:hidden;color:var(--muted);font-size:12.5px;text-overflow:ellipsis;white-space:nowrap}
+.plan-finished{border-color:#3fb950;font-weight:600}
+.plan-list{margin:0;padding:0;list-style:none}
+.plan-step{border-top:1px solid var(--line)}
+.plan-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto 14px;align-items:center;gap:8px;padding:6px;border-radius:6px;cursor:pointer}
+.plan-row:hover{background:var(--table)}
+.plan-num{color:var(--muted);font-size:12px;text-align:right}
+.plan-step.current .plan-num{color:var(--accent);font-weight:700}
+.plan-step.done .plan-row{grid-template-columns:22px minmax(0,1fr) auto auto 14px}
+.plan-step.done .plan-num{color:#3fb950}
+.plan-step.done .idea-title{color:var(--muted);font-weight:400;text-decoration:line-through}
+.plan-date{color:var(--muted);font-size:12px}
+.plan-moves{display:flex;gap:2px;opacity:0;transition:opacity .1s}
+.plan-row:hover .plan-moves,.plan-row:focus-within .plan-moves{opacity:1}
+@media (hover:none){.plan-moves{opacity:1}}
+.plan-move{width:24px;height:24px;padding:0;font:inherit;font-size:13px;border:1px solid transparent;border-radius:5px;background:none;color:var(--muted);cursor:pointer}
+.plan-move:hover{border-color:var(--line);color:var(--text)}
+.plan-done{margin-top:10px}
+.plan-done summary{padding:4px 6px;color:var(--muted);font-size:12.5px;cursor:pointer}
+.brand .cal-toggle.flash{animation:plan-flash .9s ease-out}
+@keyframes plan-flash{0%,40%{background:var(--accent);border-color:var(--accent)}}
 
 /* review: повторение тем прошлого дня */
 .cal-list.review{margin:4px 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
@@ -368,7 +400,7 @@ a.job-company:hover{color:var(--accent);text-decoration:underline}
 .brand-tools{display:flex;gap:2px;flex:none}
 body.focus-mode .done-toggle,body.focus-mode .done-btn,body.focus-mode .done-badge,body.focus-mode .card-done,body.focus-mode .sec-progress,
 body.focus-mode .progress,body.focus-mode .todo-chip,body.focus-mode .chip-count,body.focus-mode .chip-bar,
-body.focus-mode #calendar,body.focus-mode #cal-toggle,body.focus-mode #jobs,body.focus-mode #jobs-toggle,body.focus-mode #ideas,body.focus-mode #ideas-toggle,body.focus-mode .done-end{display:none}
+body.focus-mode #calendar,body.focus-mode #cal-toggle,body.focus-mode #jobs,body.focus-mode #jobs-toggle,body.focus-mode #ideas,body.focus-mode #ideas-toggle,body.focus-mode #plan,body.focus-mode #plan-toggle,body.focus-mode .done-end{display:none}
 body.focus-mode #side li{display:block}
 body.focus-mode #side li[hidden]{display:none}
 body.focus-mode #side li.done > a{opacity:1}

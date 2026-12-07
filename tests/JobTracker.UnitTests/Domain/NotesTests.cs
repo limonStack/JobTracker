@@ -40,6 +40,27 @@ public class NotesTests
     }
 
     [Fact]
+    public void PlanStep_Update_SetsWholeState_DoneAndBack()
+    {
+        var step = PlanStep.Create("  Курс по AWS ", 3, Today);
+        Assert.Equal(("Курс по AWS", 3d, (DateOnly?)null), (step.Title, step.Order, step.DoneOn));
+
+        step.Update("Курс по AWS", "ссылка  \n", 1.5, Today);
+        Assert.Equal(("ссылка", 1.5, (DateOnly?)Today), (step.Note, step.Order, step.DoneOn));
+
+        step.Update("Курс по AWS", null, 1.5, null);
+        Assert.Null(step.DoneOn);
+    }
+
+    [Fact]
+    public void PlanStep_EmptyTitleOrBadOrder_Throws()
+    {
+        Assert.Throws<DomainException>(() => PlanStep.Create(" ", 1, Today));
+        Assert.Throws<DomainException>(() => PlanStep.Create("x", double.NaN, Today));
+        Assert.Throws<DomainException>(() => PlanStep.Create(new string('x', PlanStep.TitleMaxLength + 1), 1, Today));
+    }
+
+    [Fact]
     public void Highlight_TooShortOrNegativeStart_Throws()
     {
         Assert.Throws<DomainException>(() => Highlight.Create("07-architecture", "a", "", "", 0, HighlightColor.Yellow));

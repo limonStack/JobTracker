@@ -58,6 +58,7 @@ internal static class ApplicationEndpoints
                 Study = await study.GetStateAsync(ct),
                 Ideas = await notes.ListIdeasAsync(ct),
                 Highlights = await notes.ListHighlightsAsync(ct),
+                Plan = await notes.ListPlanAsync(ct),
             };
             return Results.File(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(backup, JsonDefaults.Options),
                 "application/json", $"jobtracker-{DateTime.Now:yyyy-MM-dd}.json");

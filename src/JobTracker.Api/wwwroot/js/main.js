@@ -6,6 +6,7 @@ import { renderContent } from './render.js';
 import { loadStore } from './store.js';
 import { startKnowledge } from './knowledge.js';
 import { startJobs } from '../app.js';
+import { startPlan } from './plan.js';
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
@@ -46,7 +47,9 @@ try {
   if (!sync.state)
     throw new Error('Сервер недоступен, а данных в браузере ещё нет — откройте страницу один раз при запущенном сервере');
 
-  startKnowledge(loadStore(sync));
+  const store = loadStore(sync);
+  startKnowledge(store);
+  startPlan(sync, store.newId);
   startJobs(sync);
   sync.start();
   // браузер переходит по якорю (#q7.1) до того, как тексты построены, — прокручиваем сами

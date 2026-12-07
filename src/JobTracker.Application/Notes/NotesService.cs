@@ -26,7 +26,15 @@ public sealed record HighlightDto(Guid Id, string Section, string Text, string P
 
 public sealed record SaveHighlightRequest(string Section, string Text, string? Prefix, string? Suffix, int Start, HighlightColor Color);
 
-/// <summary>Идеи для проектов и выделения в ответах. Null — запись не найдена (или чужая).</summary>
+public sealed record PlanStepDto(Guid Id, string Title, string Note, double Order, DateOnly CreatedOn, DateOnly? DoneOn)
+{
+    public static PlanStepDto From(PlanStep x) => new(x.Id, x.Title, x.Note, x.Order, x.CreatedOn, x.DoneOn);
+}
+
+/// <summary>Шаг целиком (идемпотентно). DoneOn — день, когда шаг пройден, или null; CreatedOn — только при создании.</summary>
+public sealed record SavePlanStepRequest(string Title, string? Note, double Order, DateOnly? DoneOn = null, DateOnly? CreatedOn = null);
+
+/// <summary>Заметки, выделения в ответах и план обучения. Null — запись не найдена (или чужая).</summary>
 public sealed class NotesService(INotesRepository repository, IUnitOfWork unitOfWork, IUserClock clock)
 {
     /// <summary>Заметки (в интерфейсе «идеи» переименованы в «заметки», статусов там нет): свежие сверху.</summary>
@@ -123,6 +131,37 @@ public sealed class NotesService(INotesRepository repository, IUnitOfWork unitOf
         if (await repository.GetHighlightAsync(id, ct) is not { } highlight)
             return false;
         repository.Remove(highlight);
+        await unitOfWork.SaveChangesAsync(ct);
+        return true;
+    }
+
+    /// <summary>План обучения по очереди: первый непройденный шаг — текущий.</summary>
+    public async Task<IReadOnlyList<PlanStepDto>> ListPlanAsync(CancellationToken ct) =>
+        [.. (await repository.ListPlanAsync(ct))
+            .OrderBy(x => x.Order)
+            .ThenBy(x => x.Id)
+            .Select(PlanStepDto.From)];
+
+    /// <summary>Создать с id от клиента или обновить — идемпотентно, для офлайн-очереди.</summary>
+    public async Task<PlanStepDto> UpsertPlanStepAsync(Guid id, SavePlanStepRequest r, CancellationToken ct)
+    {
+        var step = await repository.GetPlanStepAsync(id, ct);
+        if (step is null)
+        {
+            step = PlanStep.Create(r.Title, r.Order, r.CreatedOn ?? await clock.TodayAsync(ct), id);
+            repository.Add(step);
+        }
+
+        step.Update(r.Title, r.Note, r.Order, r.DoneOn);
+        await unitOfWork.SaveChangesAsync(ct);
+        return PlanStepDto.From(step);
+    }
+
+    public async Task<bool> DeletePlanStepAsync(Guid id, CancellationToken ct)
+    {
+        if (await repository.GetPlanStepAsync(id, ct) is not { } step)
+            return false;
+        repository.Remove(step);
         await unitOfWork.SaveChangesAsync(ct);
         return true;
     }

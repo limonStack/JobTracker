@@ -22,6 +22,16 @@ internal sealed class NotesRepository(JobTrackerDbContext db) : INotesRepository
     public Task<Highlight?> GetHighlightAsync(Guid id, CancellationToken ct) =>
         db.Set<Highlight>().FirstOrDefaultAsync(x => x.Id == id, ct);
 
+    public async Task<IReadOnlyList<PlanStep>> ListPlanAsync(CancellationToken ct) =>
+        await db.Set<PlanStep>().AsNoTracking().ToListAsync(ct);
+
+    public Task<PlanStep?> GetPlanStepAsync(Guid id, CancellationToken ct) =>
+        db.Set<PlanStep>().FirstOrDefaultAsync(x => x.Id == id, ct);
+
+    public void Add(PlanStep planStep) => db.Add(planStep);
+
+    public void Remove(PlanStep planStep) => db.Remove(planStep);
+
     public void Add(Highlight highlight) => db.Add(highlight);
 
     public void Remove(Highlight highlight) => db.Remove(highlight);

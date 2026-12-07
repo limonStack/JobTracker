@@ -47,6 +47,17 @@ internal static class NotesEndpoints
         highlights.MapDelete("/{id:guid}", async (Guid id, NotesService service, CancellationToken ct) =>
             await service.DeleteHighlightAsync(id, ct) ? Results.NoContent() : Results.NotFound());
 
+        var plan = app.MapGroup("/api/plan").WithTags("Plan");
+
+        plan.MapGet("/", (NotesService service, CancellationToken ct) => service.ListPlanAsync(ct));
+
+        // только PUT с id от клиента: шаги создаёт офлайн-очередь браузера
+        plan.MapPut("/{id:guid}", async (Guid id, SavePlanStepRequest request, NotesService service, CancellationToken ct) =>
+            Results.Ok(await service.UpsertPlanStepAsync(id, request, ct)));
+
+        plan.MapDelete("/{id:guid}", async (Guid id, NotesService service, CancellationToken ct) =>
+            await service.DeletePlanStepAsync(id, ct) ? Results.NoContent() : Results.NotFound());
+
         return app;
     }
 

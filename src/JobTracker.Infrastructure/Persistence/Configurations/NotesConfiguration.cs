@@ -41,3 +41,16 @@ internal sealed class HighlightConfiguration : IEntityTypeConfiguration<Highligh
         builder.HasIndex(UserOwnership.Property, nameof(Highlight.LegacyId)).IsUnique();
     }
 }
+
+internal sealed class PlanStepConfiguration : IEntityTypeConfiguration<PlanStep>
+{
+    public void Configure(EntityTypeBuilder<PlanStep> builder)
+    {
+        builder.ToTable("PlanSteps");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Ignore(x => x.DomainEvents);
+        builder.Property(x => x.Title).HasMaxLength(PlanStep.TitleMaxLength).IsRequired();
+        builder.Property(x => x.Note).HasMaxLength(PlanStep.NoteMaxLength);
+    }
+}

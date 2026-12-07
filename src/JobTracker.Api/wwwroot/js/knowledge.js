@@ -843,8 +843,14 @@ export function startKnowledge(store) {
   const jobsBtn = document.getElementById('jobs-toggle');
   const escAttr = s => esc(s).replace(/"/g, '&quot;');
   const fmtDate = key => key ? key.split('-').reverse().join('.') : '';
+  // панели стоят на одном месте — открыта одна; план обучения (plan.js) слушает то же событие
+  const announceOpen = name => document.dispatchEvent(new CustomEvent('panel-open', { detail: name }));
+  document.addEventListener('panel-open', e => {
+    if (e.detail !== 'jobs' && !jobsPanel.hidden) setJobs(false);
+    if (e.detail !== 'ideas' && !ideasPanel.hidden) setIdeas(false);
+  });
   const setJobs = open => {
-    if (open) setIdeas(false);                        // панели стоят на одном месте — открыта одна
+    if (open) announceOpen('jobs');
     jobsPanel.hidden = !open;
     jobsBtn.setAttribute('aria-pressed', open);
   };
@@ -878,7 +884,8 @@ export function startKnowledge(store) {
           `<label class="job-field">Заметка<input data-act="title" value="${escAttr(x.t)}"></label>` +
           `<label class="job-field">Подробнее<textarea data-act="note" rows="4" placeholder="Подробности, ссылки, что почитать">${esc(x.n)}</textarea></label>` +
           `<span class="job-empty">Записано ${fmtDate(x.d)}</span>` +
-          `<button type="button" class="jobs-btn danger" data-act="del">Удалить заметку</button>` +
+          `<span class="idea-actions"><button type="button" class="jobs-btn" data-act="to-plan" title="Перенести в конец плана обучения 🧭 — заметка уйдёт отсюда">🧭 В план обучения</button>` +
+          `<button type="button" class="jobs-btn danger" data-act="del">Удалить заметку</button></span>` +
         `</div>` : x.n ? `<div class="idea-text">${linkify(x.n.length > 160 ? x.n.slice(0, 160) + '…' : x.n)}</div>` : '') +
       `</div>`;
     }).join('');
@@ -905,7 +912,7 @@ export function startKnowledge(store) {
   }
 
   function setIdeas(open) {
-    if (open && !jobsPanel.hidden) { jobsPanel.hidden = true; jobsBtn.setAttribute('aria-pressed', false); }
+    if (open) announceOpen('ideas');
     ideasPanel.hidden = !open;
     ideasBtn.setAttribute('aria-pressed', open);
     renderIdeas();
@@ -922,6 +929,10 @@ export function startKnowledge(store) {
       case 'md': exportIdeas(); break;
       case 'close': setIdeas(false); break;
       case 'del': if (confirm(`Удалить заметку «${x.t}»?`)) { ideas = ideas.filter(i => i !== x); saveIdeas(); renderIdeas(); } break;
+      case 'to-plan':                                 // шаг плана — сначала, потом удалить заметку: в очереди не потеряется
+        document.dispatchEvent(new CustomEvent('plan-add', { detail: { title: x.t, note: x.n } }));
+        ideas = ideas.filter(i => i !== x); saveIdeas(); renderIdeas();
+        break;
     }
   });
   ideasPanel.addEventListener('change', e => {

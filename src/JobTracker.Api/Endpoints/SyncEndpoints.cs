@@ -20,6 +20,7 @@ internal static class SyncEndpoints
             Study = await study.GetStateAsync(ct),
             Ideas = await notes.ListIdeasAsync(ct),
             Highlights = await notes.ListHighlightsAsync(ct),
+            Plan = await notes.ListPlanAsync(ct),
         }).WithTags("Sync");
 
         return app;

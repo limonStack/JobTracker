@@ -119,6 +119,33 @@ public sealed class NotesApiTests : IDisposable
         Assert.True(root.TryGetProperty("highlights", out _));
     }
 
+    /// <summary>План обучения: шаги создаёт офлайн-очередь (PUT с id), повтор не плодит дублей; порядок — по Order.</summary>
+    [Fact]
+    public async Task Plan_PutWithClientId_Idempotent_OrderedByOrder_InSyncSnapshot()
+    {
+        var aws = Guid.CreateVersion7();
+        var book = Guid.CreateVersion7();
+        var request = new SavePlanStepRequest("Курс по AWS", "", 2, CreatedOn: new DateOnly(2026, 12, 1));
+
+        await _client.PutJsonAsync($"/api/plan/{aws}", request);
+        await _client.PutJsonAsync($"/api/plan/{aws}", request);
+        await _client.PutJsonAsync($"/api/plan/{book}", new SavePlanStepRequest("Книга по архитектуре", null, 1));
+        var done = await (await _client.PutJsonAsync($"/api/plan/{aws}",
+            request with { DoneOn = new DateOnly(2026, 12, 5) })).ReadAsync<PlanStepDto>();
+
+        Assert.Equal((new DateOnly(2026, 12, 1), (DateOnly?)new DateOnly(2026, 12, 5)), (done.CreatedOn, done.DoneOn));
+        var list = await (await _client.GetAsync("/api/plan")).ReadAsync<List<PlanStepDto>>();
+        Assert.Equal(["Книга по архитектуре", "Курс по AWS"], list.Select(x => x.Title));
+
+        using var json = System.Text.Json.JsonDocument.Parse(await (await _client.GetAsync("/api/sync")).Content.ReadAsStringAsync());
+        Assert.Equal(2, json.RootElement.GetProperty("plan").GetArrayLength());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync($"/api/plan/{aws}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.DeleteAsync($"/api/plan/{aws}")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await _client.PutJsonAsync($"/api/plan/{Guid.CreateVersion7()}", new SavePlanStepRequest(" ", null, 1))).StatusCode);
+    }
+
     [Fact]
     public async Task Highlights_CreateRecolorDelete()
     {
